@@ -80,11 +80,11 @@ jobs:
       
       - name: Check for test files
         run: |
-          CHANGED_SOURCE=$(git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | \
-            grep -E "^(src|frontend/src)" | grep -v "__pycache__" | grep -v ".pyc")
-          
-          CHANGED_TESTS=$(git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | \
-            grep -E "^tests/")
+          CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }})
+          # No matching source/test files is normal for dependency-only PRs.
+          # Keep git errors fatal, but do not mistake grep's no-match for failure.
+          CHANGED_SOURCE=$(printf '%s\n' "$CHANGED_FILES" | awk '/^(src|frontend\/src)/ && !/__pycache__/ && !/.pyc/')
+          CHANGED_TESTS=$(printf '%s\n' "$CHANGED_FILES" | awk '/^tests\//')
           
           if [ -n "$CHANGED_SOURCE" ] && [ -z "$CHANGED_TESTS" ]; then
             echo "⚠️ Source code changed but no test files modified"
